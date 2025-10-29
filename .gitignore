@@ -1,3 +1,9 @@
 /votings/
 /archive/
 /data/
+/json_data/
+/__pycache__/
+/.idea/
+/.vscode/
+/scripts/
+*.pyc
