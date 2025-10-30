@@ -71,19 +71,19 @@ def load_vectors(path, min_participation=None, start=2, stop=6000):
     deputies_with_groups = df.iloc[:, 0:2].values
     numeric_df = df.iloc[:, start:stop].apply(pd.to_numeric, errors='coerce')
     numeric_array = numeric_df.values
-    numeric_array, deputies_names = filter_deputies(numeric_array, deputies_with_groups[0], min_votes_threshold=min_participation)
+    numeric_array, filtered_deputies = filter_deputies(numeric_array, deputies_with_groups, min_votes_threshold=min_participation)
 
-    return numeric_array.astype(np.float32), deputies_with_groups
+    return numeric_array.astype(np.float32), filtered_deputies
 
-def filter_deputies(X, names, min_votes_threshold=0.6):
+def filter_deputies(X, deputies, min_votes_threshold=0.6):
     participation = (~np.isnan(X)).mean(axis=1)
     valid_deputies = participation >= min_votes_threshold
     
+    filtered_deputies = np.array(deputies)[valid_deputies]
+
     print(f"\nUsunięto deputowanych, których obecności były poniżej {min_votes_threshold*100}%:")
-    print(f"- Przed: {len(names)} deputowanych")
+    print(f"- Przed: {len(deputies)} deputowanych")
     print(f"- Po: {valid_deputies.sum()} deputowanych")
-    print(f"- Usunięto: {len(names) - valid_deputies.sum()}")
+    print(f"- Usunięto: {len(deputies) - valid_deputies.sum()}")
     
-    filtered_names = np.array(names)[valid_deputies]
-    deputies_names = filtered_names  # Zaktualizuj globalną zmienną
-    return X[valid_deputies], filtered_names
+    return X[valid_deputies], filtered_deputies

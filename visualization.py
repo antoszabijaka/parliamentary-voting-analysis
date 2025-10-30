@@ -7,9 +7,16 @@ import umap
 from sklearn.manifold import TSNE
 
 GROUP_NAMES = {
-    'GVOX': 'Vox',
-    'GP': 'Partido Popular',
-    'GS': 'PSOE',
+    'GVOX': 'G.P. VOX',
+    'GP': 'G.P. Popular en el Congreso',
+    'GS': 'G.P. Socialista',
+    'GCUP-ECP-EC':'G.P. UP-ECP-EC',
+    'GV (EAJ/PNV)': 'Vasco EAJ/PNV',
+    'GCs': 'G.P. Ciudadanos',
+    'GEH Bildu': 'G.P. EH Bildu',
+    'GMx':'G.P. Mixto',
+    'GPlu':'G.P. Plural',
+    'GR':'G.P. Republicano'
 }
 
 def visualize_projection(X, labels, method='pca', n_neighbors=15, min_dist=0.1,

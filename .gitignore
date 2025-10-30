@@ -7,3 +7,11 @@
 /.vscode/
 /scripts/
 *.pyc
+clusters_stats.csv
+clusters_percentages.csv
+clusters_group_stats.csv
+clusters_group_percentages.csv
+clusters.csv
+.gitignore
+voting_vectors3.csv
+voting_vectors_classes.csv
