@@ -1,0 +1,41 @@
+resolution=0.8 | modularity=0.5619
+--------------------
+cluster 0: 195 members
+  groups: GS=119, GCUP-EC-GC=34, GR=13, GPlu=12, GV (EAJ-PNV)=6, GMx=6, GEH Bildu=5
+  parties: PSOE=119, UP=19, ERC=13, EC=7, PNV=6, Bildu=5, IU=4, PDeCAT=4, JxCat=4, GC=3, CC=2, MP=2, N/A=2, CUP=2, TE=1, PRC=1, BNG=1
+cluster 1: 144 members
+  groups: GP=88, GVOX=43, GCs=10, GMx=3
+  parties: PP=88, VOX=43, Cs=10, UPN=2, FAC=1
+
+resolution=1.0 | modularity=0.4525
+--------------------
+cluster 0: 195 members
+  groups: GS=119, GCUP-EC-GC=34, GR=13, GPlu=12, GV (EAJ-PNV)=6, GMx=6, GEH Bildu=5
+  parties: PSOE=119, UP=19, ERC=13, EC=7, PNV=6, Bildu=5, IU=4, PDeCAT=4, JxCat=4, GC=3, CC=2, MP=2, N/A=2, CUP=2, TE=1, PRC=1, BNG=1
+cluster 1: 144 members
+  groups: GP=88, GVOX=43, GCs=10, GMx=3
+  parties: PP=88, VOX=43, Cs=10, UPN=2, FAC=1
+
+resolution=1.2 | modularity=0.3501
+--------------------
+cluster 0: 154 members
+  groups: GS=119, GCUP-EC-GC=33, GMx=2
+  parties: PSOE=119, UP=18, EC=7, IU=4, GC=3, CC=2, N/A=1
+cluster 1: 144 members
+  groups: GP=88, GVOX=43, GCs=10, GMx=3
+  parties: PP=88, VOX=43, Cs=10, UPN=2, FAC=1
+cluster 2: 41 members
+  groups: GR=13, GPlu=12, GV (EAJ-PNV)=6, GEH Bildu=5, GMx=4, GCUP-EC-GC=1
+  parties: ERC=13, PNV=6, Bildu=5, PDeCAT=4, JxCat=4, MP=2, CUP=2, N/A=1, TE=1, PRC=1, UP=1, BNG=1
+
+resolution=1.4 | modularity=0.2619
+--------------------
+cluster 0: 154 members
+  groups: GS=119, GCUP-EC-GC=33, GMx=2
+  parties: PSOE=119, UP=18, EC=7, IU=4, GC=3, CC=2, N/A=1
+cluster 1: 144 members
+  groups: GP=88, GVOX=43, GCs=10, GMx=3
+  parties: PP=88, VOX=43, Cs=10, UPN=2, FAC=1
+cluster 2: 41 members
+  groups: GR=13, GPlu=12, GV (EAJ-PNV)=6, GEH Bildu=5, GMx=4, GCUP-EC-GC=1
+  parties: ERC=13, PNV=6, Bildu=5, PDeCAT=4, JxCat=4, MP=2, CUP=2, N/A=1, TE=1, PRC=1, UP=1, BNG=1

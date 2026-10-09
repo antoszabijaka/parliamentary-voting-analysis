@@ -1,22 +1,27 @@
 import numpy as np
-import faiss
+from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import pdist, squareform
 import igraph as ig
 import leidenalg
+from utils import export_graph_to_gexf
 
-def cluster_faiss(X, n_clusters=10, niter=50, nredo=1, seed=123):
+def cluster_hierarchical(X, n_clusters=5, affinity='euclidean', linkage_method='ward'):
     """
-    K-means przy użyciu faiss.
+    Hierarchiczne klastrowanie aglomeracyjne na danych latentnych.
+    Zwraca etykiety klastrów i macierz połączeń do wykreślenia dendrogramu.
     """
-    d = X.shape[1]
-    kmeans = faiss.Kmeans(d, n_clusters, niter=niter, nredo=nredo, seed=seed, verbose=False)
-    kmeans.train(X)
-    D, I = kmeans.index.search(X, 1)
-    labels = I.ravel().astype(int)
-    centroids = kmeans.centroids
-    return labels, centroids
+    if X.ndim != 2:
+        raise ValueError("Input data must be a 2D array for hierarchical clustering.")
 
-def cluster_leiden(X, resolution=1.0, similarity='cosine', threshold=0.5, seed=None):
+    if linkage_method == 'ward' and affinity != 'euclidean':
+        raise ValueError("Ward linkage requires euclidean affinity.")
+
+    # Linkage can accept either raw observations or a condensed distance matrix.
+    Z = linkage(X, method=linkage_method, metric=affinity)
+    labels = fcluster(Z, t=n_clusters, criterion='maxclust') - 1
+    return labels.astype(int), Z
+
+def cluster_leiden(X, resolution=1.0, similarity='cosine', threshold=0.5, seed=None, export_gephi_path=None, names=None, groups=None):
     """
     Klastrowanie używając algorytmu Leiden.
     """
@@ -34,8 +39,12 @@ def cluster_leiden(X, resolution=1.0, similarity='cosine', threshold=0.5, seed=N
     )
     
     labels = np.array(partition.membership)
-    
-    return labels, None
+    modularity = float(g.modularity(partition.membership, weights='weight', resolution=resolution)) if g.ecount() > 0 else 0.0
+
+    if export_gephi_path:
+        export_graph_to_gexf(g, export_gephi_path, names=names, groups=groups, labels=labels)
+
+    return labels, modularity
 
 def vectors_to_graph(X, threshold=0.5, similarity='cosine'):
     """
@@ -44,9 +53,6 @@ def vectors_to_graph(X, threshold=0.5, similarity='cosine'):
     if similarity == 'cosine':
         dist_matrix = pdist(X, metric='cosine')
         sim_matrix = 1 - squareform(dist_matrix)
-    else:  # correlation
-        dist_matrix = pdist(X, metric='correlation')
-        sim_matrix = 1 - squareform(dist_matrix)
     
     n_vertices = X.shape[0]
     g = ig.Graph()
@@ -54,11 +60,14 @@ def vectors_to_graph(X, threshold=0.5, similarity='cosine'):
     
     edges = []
     weights = []
+    dist_matrix = np.zeros((n_vertices, n_vertices))
     for i in range(n_vertices):
         for j in range(i+1, n_vertices):
             if sim_matrix[i,j] > threshold:
                 edges.append((i,j))
                 weights.append(sim_matrix[i,j])
+                dist_matrix[i,j] = 1 - sim_matrix[i,j]
+                
     
     g.add_edges(edges)
     g.es['weight'] = weights

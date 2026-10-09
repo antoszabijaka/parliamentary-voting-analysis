@@ -36,14 +36,22 @@ def handle_absences(X, strategy='mean'):
     return X
 
 
-def preprocess(X, pca_components=None, do_scale=True):
-    """
-    Skalowanie + opcjonalne PCA (redukcja wymiaru).
-    """
+def filter_low_variance_features(X, min_std=0.01):
+    feature_std = X.std(axis=0)
+    keep_mask = feature_std >= min_std
+    removed_count = int((~keep_mask).sum())
+    return X[:, keep_mask].astype(np.float32), removed_count
+
+
+def apply_optional_scaling(X, do_scale=True):
     if do_scale:
         scaler = StandardScaler()
         X = scaler.fit_transform(X)
-    if pca_components is not None and pca_components > 0 and pca_components < X.shape[1]:
-        pca = PCA(n_components=pca_components, svd_solver="randomized")
+    return X.astype(np.float32)
+
+
+def apply_pca(X, n_components=None):
+    if n_components is not None and 0 < n_components < X.shape[1]:
+        pca = PCA(n_components=n_components, svd_solver="randomized")
         X = pca.fit_transform(X)
     return X.astype(np.float32)
