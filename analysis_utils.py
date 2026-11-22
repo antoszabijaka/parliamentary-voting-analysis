@@ -5,68 +5,7 @@ import seaborn as sns
 from scipy import stats
 
 
-def _removed_generate_latex_tables(df: pd.DataFrame, output_dir: str, config: dict):
-    """
-    Generuje tabele LaTeX z wynikami.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        DataFrame z wynikami eksperymentów
-    output_dir : str
-        Katalog, w którym mają być zapisane pliki .tex
-    config : dict
-        Słownik konfiguracyjny (oczekiwany klucz: 'metrics')
-    """
-    os.makedirs(output_dir, exist_ok=True)
-    
-    # Tabela 1: Najlepsze wyniki według każdej metryki
-    with open(f"{output_dir}/best_results.tex", 'w') as f:
-        f.write("% Najlepsze wyniki dla każdej metryki\n")
-        f.write("\\begin{table}[h]\n")
-        f.write("\\centering\n")
-        f.write("\\begin{tabular}{lccccc}\n")
-        f.write("\\toprule\n")
-        f.write("Metryka & Wartość & Metoda & Wymiar & Klastrowanie & Parametry \\\\\n")
-        f.write("\\midrule\n")
-        
-        for metric in config.get('metrics', {}):
-            if metric in df.columns:
-                better = config['metrics'][metric].get('higher_better')
-                if better is not None:
-                    best_idx = df[metric].idxmax() if better else df[metric].idxmin()
-                    best = df.loc[best_idx]
-                    method = f"{best['embed_method']}"
-                    dim = f"{best['pca']}"
-                    clustering = f"{best['method']}"
-                    params = f"{'n_clusters=' + str(best['n_clusters']) if best['method']=='hierarchical' else 'res=' + str(best['resolution'])}"
-                    f.write(f"{metric} & {best[metric]:.3f} & {method} & {dim} & {clustering} & {params} \\\\\n")
-        
-        f.write("\\bottomrule\n")
-        f.write("\\end{tabular}\n")
-        f.write("\\caption{Najlepsze wyniki dla każdej metryki}\n")
-        f.write("\\label{tab:best_results}\n")
-        f.write("\\end{table}\n")
-    
-    # Tabela 2: Porównanie metod (średnie wyniki)
-    methods_comparison = df.groupby('embed_method').agg({
-        metric: ['mean', 'std'] for metric in config.get('metrics', {}) if metric in df.columns
-    }).round(3)
-    
-    with open(f"{output_dir}/methods_comparison.tex", 'w') as f:
-        f.write("% Porównanie metod (średnie wyniki)\n")
-        latex_table = methods_comparison.to_latex(escape=False)
-        f.write(latex_table)
-
-
-
-
-
-# --- New, improved functions that explicitly accept a config dict ---
-
 def generate_latex_tables(df: pd.DataFrame, output_dir: str, config: dict):
-    """Wrapper/updated implementation that takes explicit config instead of relying on module globals."""
-    # Reuse the existing implementation logic but refer to 'config' explicitely
     os.makedirs(output_dir, exist_ok=True)
 
     # Tabela 1: Najlepsze wyniki według każdej metryki
@@ -115,7 +54,6 @@ def generate_plots(df: pd.DataFrame, output_dir: str, config: dict):
     try:
         plt.style.use('seaborn')
     except Exception:
-        # seaborn style may not be available in minimal test environments
         pass
 
     metrics = [m for m in config.get('metrics', {}) if m in df.columns][:4]
@@ -202,7 +140,6 @@ def save_summary_report(df: pd.DataFrame, stats_df: pd.DataFrame, output_dir: st
         try:
             f.write(stats_df.to_markdown())
         except Exception:
-            # Optional dependency 'tabulate' may be missing in minimal environments
             f.write(stats_df.to_string())
 
         f.write("\n\n## Wnioski\n")

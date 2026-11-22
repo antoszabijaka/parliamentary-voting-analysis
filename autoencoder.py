@@ -12,15 +12,13 @@ def _prepare_input_data(X):
 class Autoencoder(nn.Module):
     def __init__(self, n_features, latent_dim):
         super().__init__()
-        
-        # Enkoder przechodzi BEZPOŚREDNIO z 1500 do np. 2 lub 8 wymiarów
+
         self.encoder = nn.Sequential(
-            nn.Dropout(0.4),  # BARDZO WAŻNE: Ukrywa 40% głosowań w każdej epoce (Denoising effect)
+            nn.Dropout(0.4),
             nn.Linear(n_features, latent_dim),
-            nn.Tanh()       # Nieliniowość pozwalająca na zakrzywienie przestrzeni politologicznej
+            nn.Tanh()      
         )
         
-        # Dekoder wraca bezpośrednio z przestrzeni utajonej do 1500 wymiarów
         self.decoder = nn.Sequential(
             nn.Linear(latent_dim, n_features)
         )

@@ -16,7 +16,6 @@ def cluster_hierarchical(X, n_clusters=5, affinity='euclidean', linkage_method='
     if linkage_method == 'ward' and affinity != 'euclidean':
         raise ValueError("Ward linkage requires euclidean affinity.")
 
-    # Linkage can accept either raw observations or a condensed distance matrix.
     Z = linkage(X, method=linkage_method, metric=affinity)
     labels = fcluster(Z, t=n_clusters, criterion='maxclust') - 1
     return labels.astype(int), Z

@@ -64,10 +64,8 @@ def load_config(path='program.ini'):
         'date_step_days': 365
     }
 
-    # Merge defaults with overrides
     conf = {**defaults, **overrides}
 
-    # Build args-like object
     args = SimpleNamespace()
     for k, v in conf.items():
         setattr(args, k, v)
@@ -220,7 +218,6 @@ def evaluate_and_save(
     if modularity is not None:
         print(f"Modularity: {modularity:.4f}")
 
-    # Compute the primary ARI against political party labels.
     ari_score = None
     if parties_map and names:
         if len(names) == len(labels):
@@ -231,7 +228,6 @@ def evaluate_and_save(
     else:
         print("No political party labels available for ARI calculation.")
 
-    # Ensure output directory exists before saving
     out_dir = os.path.dirname(args.out)
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
@@ -289,14 +285,6 @@ def evaluate_and_save(
 
     plots_dir = os.path.join(os.path.dirname(args.out) or '', 'plots')
     os.makedirs(plots_dir, exist_ok=True)
-
-    # generate_and_save_visualizations(
-    #     X=Xp, labels=labels, names=names, groups=groups_map, method=args.viz_method,
-    #     out_path=args.out, random_state=args.seed,
-    #     viz_n_neighbors=args.viz_n_neighbors, viz_min_dist=args.viz_min_dist,
-    #     viz_perplexity=args.viz_perplexity, resolution=args.resolution,
-    #     plots_dir=plots_dir
-    # )
 
     if cluster_info is not None and 'linkage' in cluster_info and args.plot_dendrogram:
         linkage_matrix = cluster_info['linkage']
@@ -551,7 +539,6 @@ def run_pipeline(args):
     return results[-1] if results else None
 
 if __name__ == "__main__":
-    # Prefer `program.ini`, fall back to example if present
     cfg = 'program.ini' if os.path.exists('program.ini') else ('example_program.ini' if os.path.exists('example_program.ini') else None)
     if not cfg:
         print("No configuration file found. Create 'program.ini' or copy 'example_program.ini'. Exiting.")

@@ -1,7 +1,0 @@
-{
-  "method": "kmeans",
-  "pca": 30,
-  "n_clusters": 5,
-  "timestamp": "20251221_210615",
-  "silhouette_score": 0.42
-}
