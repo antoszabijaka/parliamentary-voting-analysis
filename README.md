@@ -1,45 +1,48 @@
-# Parliamentary Voting Network Analysis
+# Parliamentary Networks
 
-Polski pipeline do analizy głosowań parlamentarnych. Projekt wczytuje macierz
-głosowań posłów, usuwa lub uzupełnia brakujące głosy, tworzy reprezentację
-PCA albo autoenkodera, wykonuje klastrowanie hierarchiczne lub Leiden i zapisuje
-wyniki, metryki, wykresy oraz raporty tekstowe.
+Projekt bada podobieństwa i struktury klastrowe głosowań deputowanych hiszpańskiego
+Kongresu Deputowanych z okresu 2019-2023. Kod wczytuje dane głosowań,
+przetwarza macierz deputowanych i głosowań, redukuje jej wymiar, znajduje grupy
+głosujących oraz zapisuje wyniki i metryki.
 
-## 1. Zakres funkcjonalności
+Projekt jest modularny i może być rozszerzany o nowe okresy parlamentarne, inne
+zbiory głosowań lub kolejne metody analizy. Obecna implementacja i przykłady
+są skonfigurowane pod dane o strukturze zgodnej z Kongresem Deputowanych.
 
-- wczytywanie macierzy głosowań z pliku CSV,
-- filtrowanie posłów według minimalnego udziału w głosowaniach,
-- obsługa braków: uzupełnianie średnią, zero albo odrzucanie kolumn,
-- filtrowanie cech o małym zróżnicowaniu,
-- skalowanie cech przez `StandardScaler`,
-- redukcja wymiaru przez PCA albo osadzenie PyTorch autoenkoderem,
-- klastrowanie hierarchiczne i klastrowanie grafowe Leiden,
-- podział analizy na okna liczone według numerów głosowań albo dat,
-- porównanie kolejnych okien za pomocą Adjusted Rand Index,
-- metryki zgodności grup, Rae fractionalization i ARI względem partii,
-- eksport wyników do CSV, JSON, GEXF/GraphML, PNG i tekstu.
+## 1. Zakres analizy
 
-## 2. Struktura projektu
+- wczytywanie macierzy głosowań w formacie CSV,
+- filtrowanie deputowanych według udziału w analizowanym zakresie głosowań,
+- obsługa brakujących głosów i stałych cech,
+- skalowanie cech,
+- redukcja wymiaru z użyciem PCA lub autoenkodera PyTorch,
+- klastrowanie hierarchiczne i klastrowanie Leiden,
+- analiza przedziałów głosowań oraz okien czasowych,
+- porównanie sąsiednich okien metodą Adjusted Rand Index,
+- metryki zgodności z grupami i partiami, Rae fractionalization i indeks Hixa,
+- eksport tabel, metryk, grafu, dendrogramu i raportów.
 
-| Plik/moduł | Odpowiedzialność |
+## 2. Struktura repozytorium
+
+| Plik lub katalog | Odpowiedzialność |
 |---|---|
-| `program.py` | Główny pipeline, konfiguracja INI, okna analizy i orkiestracja wyników |
-| `data_loading.py` | Wczytanie CSV i metadanych posłów oraz dat głosowań z JSON |
-| `preprocessing.py` | Braki danych, filtrowanie cech, skalowanie i PCA |
-| `autoencoder.py` | Sieć autoenkodera i generowanie osadzenia latentnego |
-| `clustering.py` | Klastrowanie hierarchiczne i Leiden oraz budowa grafu podobieństwa |
-| `analysis.py` | Silhouette, Hix agreement, Rae index i statystyki klastra |
-| `visualization.py` | Projekcje 2D, dendrogramy i tekstowe raporty |
+| `program.py` | Konfiguracja, okna analizy, przygotowanie danych i klastrowanie |
+| `data_loading.py` | Wczytywanie CSV, metadanych deputowanych i dat głosowań z JSON |
+| `preprocessing.py` | Imputacja braków, filtr cech i opcjonalne skalowanie/PCA |
+| `autoencoder.py` | Warstwa reprezentacyjna PyTorch |
+| `clustering.py` | Klastrowanie hierarchiczne i Leiden oraz graf podobieństwa |
+| `analysis.py` | Silhouette, ARI, Hix agreement i Rae fractionalization |
+| `visualization.py` | Generowanie dendrogramów i eksport raportów tekstowych |
 | `utils.py` | Zapis wyników, metryk i grafów |
-| `run_experiments.py` | Uruchamianie siatek eksperymentów i agregacja wyników |
-| `analysis_utils.py` | Statystyki eksperymentów, wykresy, tabele LaTeX i raporty |
-| `example_program.ini` | Przykładowa konfiguracja pojedynczego uruchomienia |
-| `example_experiments.ini` | Przykładowa konfiguracja siatki eksperymentów |
-| `tests/` | Testy jednostkowe i integracyjne lekkich elementów projektu |
+| `run_experiments.py` | Wielokrotne uruchomienia programu dla zestawu parametrów |
+| `analysis_utils.py` | Analiza i wizualizacja zbiorczych wyników eksperymentów |
+| `example_program.ini` | Przykład konfiguracji pojedynczej analizy |
+| `example_experiments.ini` | Przykład konfiguracji eksperymentów |
+| `tests/` | Testy konfiguracji i głównych funkcji analitycznych |
 
 ## 3. Instalacja
 
-Wymagane jest Python 3. Zależności są zdefiniowane w `requirements.txt`.
+Wymagany jest Python 3. Zainstaluj zależności z pliku `requirements.txt`:
 
 ```powershell
 python -m venv .venv
@@ -48,200 +51,198 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-### Zależności
+Główne zależności to NumPy, pandas, scikit-learn, PyTorch, SciPy, python-igraph,
+leidenalg, Matplotlib, seaborn i pytest. UMAP jest opcjonalny i wymaga
+dodatkowo pakietu `umap-learn`.
 
-- NumPy i pandas — macierze danych i tabele,
-- scikit-learn — PCA, skalowanie i metryki,
-- PyTorch — autoenkoder,
-- python-igraph i leidenalg — graf i klastrowanie Leiden,
-- SciPy — klastrowanie hierarchiczne i dendrogramy,
-- Matplotlib i seaborn — wizualizacje,
-- UMAP — opcjonalna projekcja 2D,
-- pytest — testy.
+## 4. Dane wejściowe
 
-## 4. Format danych wejściowych
-
-Podstawowy plik wejściowy jest CSV i musi mieć trzy rodzaje kolumn:
+Podstawowym wejściem jest CSV. Dwie pierwsze kolumny identyfikują deputowanego i jego
+grupę parlamentarną:
 
 ```text
-identyfikator_posła, grupa_parlamentarna, partycja, glosowanie_1, ..., glosowanie_n
+deputy,parliamentary_group,vote_001,vote_002,...,vote_n
 ```
 
-Pierwsza kolumna musi zawierać nazwę albo identyfikator posła. Druga to grupa
-parlamentarna. Opcjonalna trzecia kolumna jest rozpoznawana jako partia, jeżeli
-jej nazwa zawiera jedno z słów: `party`, `partia`, `partido` albo
-`partido político`.
+Jeżeli trzecia kolumna reprezentuje partię, jej nazwa musi zawierać co najmniej
+jedno z rozpoznawanych słów: `party`, `partia`, `partido` albo
+`partido político`. Wtedy układ metadanych ma postać:
 
-Pozostałe kolumny są traktowane jako głosy. Dopuszczalne są liczby, wartości
-tekstowe oraz brakujące wartości. `_vote_category` normalizuje m.in. `sí`, `si`,
-`yes`, `tak`, `no`, `nie` oraz wartości `1`, `-1` i `0`.
+```text
+deputy,parliamentary_group,party,vote_001,vote_002,...,vote_n
+```
+
+Pozostałe kolumny są interpretowane jako głosowania. Moduł `load_vectors()`
+konwertuje ich wartości do liczb; brakujące lub niezidentyfikowane wartości
+mogą występować jako `NaN`.
 
 Przykład:
 
 ```csv
 deputy,parliamentary_group,party,vote_001,vote_002,vote_003
-Jan Kowalski,Group A,Party X,1,-1,
-Anna Nowak,Group A,Party X,-1,-1,1
-Piotr Zielinski,Group B,Party Y,1,,1
+Deputowana A,Group A,Party X,1,-1,
+Deputowany B,Group A,Party X,-1,-1,1
+Deputowany C,Group B,Party Y,1,,1
 ```
 
-Domyślna ścieżka konfiguracji to `data/voting_vectors_numeric.csv`. W
-`.gitignore` katalogi `data/` i `json_data/` są wyłączone z kontroli wersji.
+Kody 1 i -1 są używane dla głosów pozytywnych i negatywnych. Zero i wartości
+brakujące są traktowane jako brakujące/trzecia kategoria w indeksach głosu.
+Domyślna ścieżka to `data/voting_vectors_numeric.csv`.
 
-### Metadane i daty
+### Metadane dat głosowań
 
-Przy analizie opartej na dniach projekt szuka katalogu `json_data/`
-współrzędnego z katalogiem wejściowego CSV:
+Analiza oparta na dniach odczytuje pliki JSON z katalogu `json_data/`
+współrzędnego z głównym katalogiem danych. Nazwy plików muszą mieć postać
+`sesion<nr>votacion<nr>.json`, a pole daty musi znajdować się pod
+`informacion.fecha` w formacie `dd/mm/RRRR`.
 
-- dla `input = data/votes.csv` szuka `json_data/`,
-- oczekuje plików z nazwami typu `sesion1votacion1.json`,
-- z każdego JSON odczytuje datę głosowania i dopasowuje ją do kolumny CSV.
+```text
+data/votes.csv
+json_data/sesion1votacion1.json
+json_data/sesion1votacion2.json
+```
 
-## 5. Uruchomienie analizy
+Datowane głosowania są sortowane według numeru sesji i numeru głosowania, a ich
+kolejność musi odpowiadać kolejności kolumn głosowań w CSV.
 
-Najprostszy sposób:
+## 5. Uruchomienie
+
+Najprostsza analiza:
 
 ```powershell
 Copy-Item example_program.ini program.ini
 python program.py
 ```
 
-Jeżeli `program.ini` nie istnieje, `program.py` użyje `example_program.ini`.
-Program kończy się kodem `2`, gdy żadnego pliku konfiguracji nie ma.
+Jeżeli `program.ini` nie istnieje, skrypt użyje `example_program.ini`. Jeśli
+żadna konfiguracja nie istnieje, kończy działanie kodem `2`.
 
-### Konfiguracja `[program]`
+Wartości z pliku INI są rozpoznawane jako tekst, liczba całkowita, liczba
+zmiennoprzecinkowa, wartość logiczna albo lista rozdzielana przecinkiem lub
+średnikiem. Nazwy parametrów rozdzielane myślnikiem są normalizowane do formy
+ze znakami podkreślenia.
 
-Wartości mogą być liczbami, tekstem, wartościami logicznymi, a listy mogą być
-rozdzielane przecinkiem lub średnikiem.
+## 6. Konfiguracja `[program]`
 
 | Parametr | Domyślnie | Znaczenie |
 |---|---:|---|
-| `input` | `data/voting_vectors_numeric.csv` | Ścieżka do wejściowego CSV |
-| `out` | `results/clusters.csv` | Ścieżka bazowa wyników |
-| `statistics_level` | `both` | Poziom statystyk: `group`, `party` albo `both` |
-| `min_participation` | `None` | Minimalny udział posła w analizowanych głosowaniach |
-| `vote_start` | `1` | Początek zakresu numerowanego od 1 |
-| `vote_stop` | `None` | Koniec zakresu; `None` oznacza koniec CSV |
-| `vote_window` | `None` | Liczba głosowań w jednym oknie |
-| `vote_step` | `1` | Przesunięcie kolejnego okna |
-| `date_based` | `True` | Użycie dat zamiast przesuwnego zakresu głosowań |
+| `input` | `data/voting_vectors_numeric.csv` | CSV z macierzą głosowań |
+| `out` | `results/clusters.csv` | Podstawowa ścieżka wyników |
+| `statistics_level` | `both` | `group`, `party` albo `both` |
+| `min_participation` | `None` | Minimalny udział deputowanego w analizowanym zakresie |
+| `vote_start` | `1` | Numer pierwszego głosowania |
+| `vote_stop` | `None` | Numer ostatniego głosowania |
+| `vote_window` | `None` | Rozmiar okna głosowań |
+| `vote_step` | `1` | Krok przesuwnego okna |
+| `date_based` | `True` | Okna według dat zamiast numerów głosowań |
 | `date_window_days` | `365` | Szerokość okna kalendarzowego |
 | `date_step_days` | `365` | Krok okna kalendarzowego |
 | `method` | `leiden` | `leiden` albo `hierarchical` |
 | `embed_method` | `pca` | `pca` albo `autoencoder` |
-| `embed_size` | `16` | Liczba składowych PCA lub wymiar latentny |
-| `embed_epochs` | `100` | Liczba epok autoenkodera |
+| `embed_size` | `16` | Liczba składowych PCA albo wymiar latentny |
+| `embed_epochs` | `100` | Epoki autoenkodera |
 | `embed_batch_size` | `32` | Rozmiar batcha autoenkodera |
-| `scale` | `False` | Skalowanie `StandardScaler` przed embeddingiem |
-| `min_feature_std` | `0.01` | Usuwanie cech poniżej tego odchylenia |
+| `scale` | `False` | Skalowanie `StandardScaler` przed reprezentacją |
+| `min_feature_std` | `0.01` | Próg odchylenia standardowego cech |
 | `absence` | `mean` | `mean`, `zero` albo `ignore` |
 | `seed` | `123` | Ziarno losowe |
-| `n_clusters` | `5` | Maksymalna liczba klastrów dla metod hierarchicznych |
+| `n_clusters` | `5` | Maksymalna liczba klastrów hierarchicznych |
 | `linkage` | `ward` | Metoda linkage |
 | `distance_metric` | `euclidean` | Metryka odległości |
-| `plot_dendrogram` | `True` | Generowanie dendrogramu |
+| `plot_dendrogram` | `True` | Eksport dendrogramu dla hierarchii i raportu Leiden |
 | `resolution` | `1.4` | Rozdzielczość Leiden; może być listą |
-| `similarity` | `cosine` | Metryka podobieństwa grafu |
-| `threshold` | `0.5` | Minimalne podobieństwo wymagane do krawędzi |
-| `viz_method` | `pca` | `pca`, `tsne` albo `umap` |
-| `viz_n_neighbors` | `15` | Parametr UMAP |
-| `viz_min_dist` | `0.1` | Parametr UMAP |
-| `viz_perplexity` | `30.0` | Parametr t-SNE |
+| `similarity` | `cosine` | Obecnie obsługiwana metryka grafu |
+| `threshold` | `0.5` | Minimalne podobieństwo tworzące krawędź |
+| `viz_method` | `pca` | Opcja funkcji wizualizacyjnej: `pca`, `tsne` lub `umap` |
+| `viz_n_neighbors` | `15` | Liczba sąsiadów UMAP |
+| `viz_min_dist` | `0.1` | `min_dist` UMAP |
+| `viz_perplexity` | `30.0` | Perplexity t-SNE |
 
-Przykładowa konfiguracja znajduje się w `example_program.ini`.
+Przykład podstawowej konfiguracji znajduje się w `example_program.ini`.
 
-## 6. Kolejność przetwarzania
+## 7. Przetwarzanie danych
 
 ```text
-CSV + metadane
-  -> wybór zakresu głosowań lub okna dat
-  -> filtr posłów według participation
-  -> obsługa braków i usunięcie kolumn samych NaN
-  -> filtr cech o małej wariancji
+CSV i metadane
+  -> wybór zakresu głosowań albo okna dat
+  -> filtr udziału deputowanych
+  -> usunięcie kolumn zawierających same NaN
+  -> obsługa pozostałych braków
+  -> usunięcie cech o małym zróżnicowaniu
   -> opcjonalne skalowanie
-  -> PCA lub autoenkoder
-  -> klastrowanie Leiden albo hierarchiczne
-  -> metryki i statystyki grup
-  -> eksport CSV/JSON/wizualizacji/grafu
+  -> reprezentacja PCA lub autoenkoderem
+  -> klastrowanie Leiden lub hierarchiczne
+  -> metryki i statystyki
+  -> eksport wyników
 ```
 
 ### Obsługa braków
 
-- `mean` — usuwa kolumny wypełnione samymi `NaN`, a pozostałe braki uzupełnia
-  średnią kolumny.
-- `zero` — usuwa kolumny samych `NaN`, a pozostałe braki zastępuje zerem.
-- `ignore` — usuwa kolumny z więcej niż 30% braków, potem uzupełnia pozostałe
-  braki średnią.
+- `mean` usuwa kolumny samych `NaN`, a pozostałe braki uzupełnia średnią
+  kolumny.
+- `zero` usuwa kolumny samych `NaN`, a pozostałe braki zastępuje zerem.
+- `ignore` usuwa kolumny z udziałem braków większym niż 30%, a pozostałe braki
+  uzupełnia średnią kolumny.
 
-Strategię `ignore` należy interpretować jako strategię odrzucania cech o dużym
-udziale braków, a nie jako zaawansowaną imputację.
+Strategia `ignore` oznacza odrzucenie cech o dużej liczbie braków, a nie
+modelowanie mechanizmu ich powstawania.
 
 ### PCA i autoenkoder
 
-PCA działa, gdy `embed_method = pca`. Gdy `embed_size` jest dodatnia i jest
-mniejsza od liczby cech, zachowuje tyle składowych. Wartość `0` lub ujemna
-zostawia domyślną liczbę składowych PCA.
+PCA jest stosowana, gdy `embed_method = pca`. Dodatnia wartość `embed_size`
+mniejsza od liczby cech ogranicza liczbę składowych do tej wartości. Wartość
+`0` lub ujemna pozostawia aktualną macierz bez ograniczenia liczby składowych.
 
-Autoenkoder posiada:
+Autoenkoder ma warstwę wejściową do wymiaru latentnego, aktywację `tanh`,
+dekoder liniowy, używa MSE i Adam oraz zachowuje 15% próbek do
+walidacji. Trening ma early stopping po dziesięciu epokach bez poprawy.
 
-- dropout 0.4,
-- liniową warstwę wejściową do wymiaru latentnego,
-- aktywację `tanh`,
-- liniowy dekoder,
-- stratę MSE,
-- optymalizację Adam,
-- 15% danych walidacyjnych,
-- early stopping po 10 epokach bez poprawy.
-
-## 7. Metody klastrowania
+## 8. Metody klastrowania
 
 ### Klastrowanie hierarchiczne
 
-`cluster_hierarchical()` wywołuje `scipy.cluster.hierarchy.linkage`, a potem
-przekształca podział na dokładnie `n_clusters` klastrów przez `fcluster`.
-
-Jeżeli wybrano `ward`, metryka musi być `euclidean`. Zapisuje się macierz
-linkage i dendrogram.
+`cluster_hierarchical()` wykonuje aglomeracyjne klastrowanie SciPy i przycina
+hierarchię do dokładnie `n_clusters` klastrów. Jeśli `linkage = ward`, metryka
+odległości musi mieć wartość `euclidean`.
 
 ### Leiden
 
-Leiden buduje graf posłów:
+Leiden tworzy graf deputowanych, w którym:
 
-- wierzchołki reprezentują posłów,
-- krawędź jest tworzona, gdy podobieństwo cosinusowe przekracza `threshold`,
-- waga krawędzi jest wartością podobieństwa,
-- wynikowe partycje są obliczane przez
+- wierzchołki reprezentują deputowanych,
+- krawędzie są tworzone dla podobieństwa przekraczającego `threshold`,
+- wagi krawędzi są wartościami podobieństwa,
+- partycja jest wyznaczana przez
   `RBConfigurationVertexPartition`.
 
-Jeżeli `resolution` jest listą, pipeline zapisuje osobne wyniki dla każdej
-wartości i wybiera ostatnią rozdzielczość jako podstawowy zestaw etykiet
-zapisywany do CSV.
+Podobieństwo domyślne jest cosinusowe. Jeśli `resolution` jest listą,
+analizowane są osobne rozdzielczości, a do głównego pliku CSV trafia ostatnia
+z nich.
 
-## 8. Metryki
+## 9. Metryki
 
 ### Silhouette
 
-Liczone w przestrzeni embeddingów z metryką cosinusową. Zwraca `None`, gdy
-algorytm znalazł mniej niż dwa klastry.
+Silhouette jest liczone w przestrzeni reprezentacji z metryką cosinusową. Przy
+mniej niż dwóch klastrach metryka nie jest dostępna i może mieć wartość `null`.
 
 ### Adjusted Rand Index
 
-Porównuje przypisanie posłów do klastrów z przypisaniem do partii albo grup,
-zależnie od przekazanego słownika. Jest też używany do porównania sąsiednich
-okien głosowań.
+ARI porównuje przypisanie deputowanych do klastrów z przypisaniem do partii albo grup
+parlamentarnych. W tym samym mechanizmie porównuje się sąsiednie okna
+głosowań na podstawie deputowanych wspólnych dla obu okien.
 
-### Hix agreement index
+### Indeks zgodności Hixa
 
-Dla każdej grupy i każdego głosowania porównuje liczebności głosów za, przeciw
-i trzeciej kategorii obejmującej brak/niemożność zaklasyfikowania. Formula:
+Dla każdej grupy i każdego głosowania indeks porównuje liczbę głosów za,
+przeciw i trzeciej kategorii obejmującej brak lub niemożność klasyfikacji:
 
 ```text
 (maximum - (total - maximum) / 2) / total
 ```
 
-Wartość średnia dla grupy jest średnią po głosowaniach. Wartość dodatnia
-oznacza większą jednomyślność głosu, ale indeks powinien być interpretowany
-wspólnie z wielkością grupy i liczbą ważnych głosowań.
+Wynik jednej grupy jest średnią po głosowaniach. Wartość 1 oznacza pełną
+jednomyślność w interpretacji tej definicji, a 0 wysokie rozproszenie.
 
 ### Rae fractionalization
 
@@ -251,56 +252,54 @@ Dla grupy `g`:
 F_g = 1 - sum(p_k^2)
 ```
 
-gdzie `p_k` oznacza udział członków grupy przypisanych do klastra `k`.
-Wynik `0` oznacza jedną homogeniczną partycję; większa wartość oznacza większe
-rozproszenie członków po klastrach.
+gdzie `p_k` jest udziałem członków grupy przypisanych do klastra `k`. Wynik
+0 oznacza, że grupa znajduje się w jednym klastrze; wartości wyższe oznaczają
+większe rozproszenie.
 
-Posłowie bez mapowania grupy albo partii są przypisywani do etykiety `N/A`.
+Deputowani bez mapowania w dostępnych metadanych otrzymują etykietę `N/A`.
 
-## 9. Pliki wynikowe
+## 10. Wyniki
 
-Dla `out = results/clusters.csv` typowe pliki to:
+Dla `out = results/clusters.csv` program może utworzyć:
 
 | Plik | Zawartość |
 |---|---|
-| `clusters.csv` | Posel, klaster, grupa parlamentarna i partia |
-| `clusters_metrics.json` | Silhouette, liczba klasów, ARI, Rae i agreement |
-| `clusters_stats.csv` | Liczność grup w każdym klastrze |
-| `clusters_percentages.csv` | Procentowy udział grup w klastrach |
-| `clusters_group_stats.csv` | Liczność klastrów w każdej grupie |
-| `clusters_group_percentages.csv` | Procentowy rozkład klastrów w grupach |
-| `_party_stats.csv` itd. | Analogiczne statystyki dla partii |
-| `graph.gexf` / `.graphml` | Graf posłów dla Leiden |
-| `plots/*.png` | Wizualizacje 2D i dendrogramy |
-| `*_dendrogram.txt` | Tekstowy zapis dendrogramu |
-| `leiden_resolutions_leiden.txt` | Podsumowanie wielu rozdzielczości Leiden |
-| `*_linkage.csv` | Macierz linkage dla klastrowania hierarchicznego |
+| `clusters.csv` | Deputowany, klaster, grupa i partia |
+| `clusters_metrics.json` | Metryki i liczba klastrów |
+| `clusters_stats.csv` | Liczności grup w klastrach |
+| `clusters_percentages.csv` | Udziały grup w klastrach |
+| `clusters_group_stats.csv` | Liczności klastrów w grupach |
+| `clusters_group_percentages.csv` | Rozkład klastrów w grupach |
+| `clusters_party_stats.csv` | Statystyki partii w klastrach |
+| `graph.gexf` | Graf deputowanych utworzony przez Leiden |
+| `plots/*_dendrogram.png` | Wizualizacja dendrogramu |
+| `*_dendrogram.txt` | Tekstowa reprezentacja dendrogramu |
+| `plots/leiden_resolutions_leiden.txt` | Podsumowanie wielu rozdzielczości Leiden |
+| `*_linkage.csv` | Macierz linkage |
 
-Nazwy okien typu `clusters_w101_201.csv` powstają, gdy uruchamiane jest wiele
-okien głosowań.
+Nazwy okien mają postać `clusters_w<start>_<stop>.csv` dla wielu przedziałów
+głosowań. W oknach dziennych nazwy nadal używają indeksów pierwszego i ostatniego
+głosowania w oknie.
 
-## 10. Eksperymenty
+## 11. Eksperymenty
 
-Wywołanie:
+Uruchomienie siatki eksperymentów:
 
 ```powershell
 Copy-Item example_experiments.ini experiments.ini
 python run_experiments.py
 ```
 
-`run_experiments.py` buduje kombinacje reprezentacji, metod klastrowania,
-parametrów i strategii braków. Wyniki są zapisywane między innymi do:
+Skrypt tworzy kombinacje metod reprezentacji, klastrowania i obsługi braków.
+Wyniki są zapisywane do katalogów `experiment_results/` oraz
+`experiment_plots/`, a zbiorczy rekord eksperymentów trafia do
+`experiment_results.csv`.
 
-- `experiment_results/experiment_<timestamp>/`,
-- `experiment_results.csv`,
-- `experiment_plots/`,
-- tabel i raportów podsumowujących generowanych przez `analysis_utils.py`.
-
-Skrypt odczytuje sekcję `[parameter_space]` z `experiments.ini`, gdy taki plik
-istnieje. Przykładowa konfiguracja jest dostępna w
+`[parameter_space]` w `experiments.ini` może nadpisywać listy parametrów z
+domyślnej konfiguracji skryptu. Przykładowa lista znajduje się w
 `example_experiments.ini`.
 
-## 11. Testy
+## 12. Testy
 
 Uruchom wszystkie testy:
 
@@ -308,40 +307,40 @@ Uruchom wszystkie testy:
 python -m pytest -q
 ```
 
-Uruchomienie pojedynczego modułu:
+Uruchom pojedynczy moduł:
 
 ```powershell
 python -m pytest tests/test_analysis.py -q
 ```
 
-Testy obejmują konfigurację, okna głosowań, metryki, eksport tekstowy dendrogramu,
-autoenkoder i agregację eksperymentów.
+Testy obejmują konfigurację, tworzenie okien, metryki, raporty dendrogramu,
+autoenkoder i analizę eksperymentów.
 
-## 12. Typowe problemy
+## 13. Typowe problemy
 
 ### Brak pliku wejściowego
 
-Sprawdź parametr `input` i uruchom skrypt z katalogu głównego repozytorium.
-W systemie Windows pomocne są ścieżki bezwzględne lub bezpiecznie cytowane
-ścieżki z ukośnikami odwrotnymi.
+Sprawdź parametr `input` i uruchom skrypty z katalogu głównego repozytorium.
+Na Windows ścieżki mogą być bezwzględne albo podane z ukośnikami odwrotnymi.
 
-### Brak danych dla okien kalendarzowych
+### Brak metadanych dat
 
-Gdy `date_based = true`, pipeline musi znaleźć datowane pliki JSON.
-Zgodnie z `build_date_windows()` nazwy i struktura JSON muszą zawierać datę
-głosowania oraz numerację sesji i głosowania.
+Dla `date_based = true` wymagany jest katalog `json_data/` oraz pliki zgodne
+z nazwami sesji i głosowań. W każdym pliku musi być pole
+`informacion.fecha` w formacie `dd/mm/RRRR`.
 
 ### Zbyt mało klastrów
 
-Sprawdź `threshold`, `resolution`, liczbę braków i liczbę posłów. Silhouette
-jest niedostępny dla mniej niż dwóch klastrów.
+Sprawdź `threshold`, `resolution`, liczbę braków i liczbę deputowanych. Silhouette nie
+jest dostępny, gdy wynik zawiera mniej niż dwa klastry.
 
-### UMAP lub biblioteki grafowe
+### UMAP i biblioteki grafowe
 
-Wizualizacja UMAP działa tylko po zainstalowaniu `umap-learn`. Leiden wymaga
-`python-igraph` i `leidenalg`, które są wymienione w `requirements.txt`.
+Funkcje UMAP i t-SNE są dostępne jako opcje modułu wizualizacji. Algorytm
+Leiden wymaga `python-igraph` i `leidenalg` zdefiniowanych w
+`requirements.txt`.
 
-## 13. Zależności między modułami
+## 14. Zależności między modułami
 
 ```text
 program.py
