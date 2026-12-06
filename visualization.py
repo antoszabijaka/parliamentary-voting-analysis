@@ -11,10 +11,6 @@ from typing import Dict, List, Iterable
 matplotlib.use("Agg")
 
 
-# Visualizations are saved into a plots directory. The function will use
-# kwargs['plots_dir'] if provided, otherwise it will place plots into the
-# same directory as `out_path` (or fall back to 'experiment_plots').
-
 def generate_and_save_visualizations(
     X: np.ndarray, 
     labels: Iterable[int], 
@@ -28,24 +24,21 @@ def generate_and_save_visualizations(
 
     print(f"\n--- Generowanie wizualizacji 2D ({method.upper()}) ---")
     
-    # --- Krok 1: Projekcja do 2D ---
     if method == 'pca':
-        # Skalowanie przed PCA to standard
         X_scaled = StandardScaler().fit_transform(X)
         proj = PCA(n_components=2, random_state=random_state)
         X_proj = proj.fit_transform(X_scaled)
         print(f"PCA - Wyjaśniona wariancja: {proj.explained_variance_ratio_.sum():.2f}")
     elif method == 'tsne':
         tsne = TSNE(n_components=2, 
-                    perplexity=kwargs.get('viz_perplexity', 30.0), # Użycie parametru z programu
+                    perplexity=kwargs.get('viz_perplexity', 30.0), 
                     n_jobs=-1, 
                     random_state=random_state,
-                    init='pca', # Inicjalizacja PCA jest często lepsza niż losowa
+                    init='pca',
                     learning_rate='auto')
         X_proj = tsne.fit_transform(X)
     elif method == 'umap':
         try:
-            # UMAP jest często szybszy i lepiej zachowuje globalną strukturę
             from umap import UMAP
             proj = UMAP(n_components=2, 
                         n_neighbors=kwargs.get('viz_n_neighbors', 15), 
@@ -59,7 +52,6 @@ def generate_and_save_visualizations(
         print(f"Nieznana metoda projekcji: {method}. Dostępne: pca, tsne, umap.")
         return
         
-    # --- Krok 2: Przygotowanie danych do rysowania ---
     df = pd.DataFrame(X_proj, columns=['Dim 1', 'Dim 2'])
     df['Cluster'] = np.array(labels).astype(str)
     df['Group'] = [groups.get(name, "N/A") for name in names]
@@ -67,9 +59,7 @@ def generate_and_save_visualizations(
     unique_clusters = sorted(df['Cluster'].unique())
     unique_groups = sorted(df['Group'].unique())
 
-    # --- Krok 3: Rysowanie klastrów ---
     plt.figure(figsize=(12, 10))
-    # Użycie palety, która obsłuży większą liczbę klastrów
     cmap_clusters = plt.cm.get_cmap('tab20', len(unique_clusters))
     
     for i, cluster_label in enumerate(unique_clusters):

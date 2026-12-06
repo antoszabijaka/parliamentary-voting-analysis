@@ -8,7 +8,6 @@ from scipy import stats
 def generate_latex_tables(df: pd.DataFrame, output_dir: str, config: dict):
     os.makedirs(output_dir, exist_ok=True)
 
-    # Tabela 1: Najlepsze wyniki według każdej metryki
     with open(f"{output_dir}/best_results.tex", 'w', encoding='utf-8') as f:
         f.write("% Najlepsze wyniki dla każdej metryki\n")
         f.write("\\begin{table}[h]\n")
@@ -36,7 +35,6 @@ def generate_latex_tables(df: pd.DataFrame, output_dir: str, config: dict):
         f.write("\\label{tab:best_results}\n")
         f.write("\\end{table}\n")
 
-    # Tabela 2: Porównanie metod (średnie wyniki)
     metrics_present = [metric for metric in config.get('metrics', {}) if metric in df.columns]
     if metrics_present:
         methods_comparison = df.groupby('embed_method').agg({

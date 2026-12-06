@@ -5,7 +5,7 @@ import pandas as pd
 
 try:
     import igraph as ig
-except ImportError:  # pragma: no cover - optional dependency
+except ImportError:
     ig = None
 
 
@@ -38,7 +38,6 @@ def export_graph_to_gexf(graph, file_path, names=None, groups=None, labels=None)
     p = Path(file_path)
     suffix = p.suffix.lower()
 
-    # Preferred: write GEXF using networkx if requested
     if suffix == '.gexf':
         try:
             import networkx as nx
@@ -53,13 +52,10 @@ def export_graph_to_gexf(graph, file_path, names=None, groups=None, labels=None)
                 if 'cluster' in graph.vs.attribute_names():
                     attrs['cluster'] = graph.vs['cluster'][idx]
                 Gnx.add_node(idx, **attrs)
-            # add edges
+
             for e in graph.get_edgelist():
-                # try to find corresponding weight
-                # igraph edge indices align with es objects
-                # We'll look up weight attribute if present
                 Gnx.add_edge(e[0], e[1])
-            # Add weights separately (if available)
+
             if 'weight' in graph.es.attribute_names():
                 for eid, (u, v) in enumerate(graph.get_edgelist()):
                     Gnx[u][v]['weight'] = graph.es['weight'][eid]
@@ -71,7 +67,6 @@ def export_graph_to_gexf(graph, file_path, names=None, groups=None, labels=None)
             print(f"Could not write GEXF directly (reason: {exc}), falling back to GraphML if supported.")
             p = p.with_suffix('.graphml')
 
-    # Fallback: try to write using igraph with inferred format.
     fmt = p.suffix.lower().lstrip('.') or 'graphml'
     try:
         graph.write(str(p), format=fmt)
@@ -119,7 +114,6 @@ def save_results(labels, out_path, deputies_names=None, groups=None, parties=Non
             group_percentages = group_stats.div(group_stats.sum(axis=1), axis=0) * 100.0
             level_tables[level] = (stats, percentages, group_stats, group_percentages)
         
-        # Save główne wyniki
         df.to_csv(f"{base_path}.csv", index=False)
         for level, (stats, percentages, group_stats, group_percentages) in level_tables.items():
             suffix = '' if level == 'group' else f'_{level}'
@@ -143,7 +137,6 @@ def save_results(labels, out_path, deputies_names=None, groups=None, parties=Non
         print(f"Zapisano wyniki: {out_path}")
         return df
 
-    # Zapis także pod out_path dla zgodności
     df.to_csv(out_path, index=False)
     print(f"Zapisano wyniki: {out_path}")
     return df
